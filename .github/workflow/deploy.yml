@@ -1,0 +1,67 @@
+name: testsoite2 CI/CD
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  # Job 1: Check that index.html exists and is not empty
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check index.html
+        run: |
+          if [ ! -f "index.html" ]; then
+            echo "Error: index.html is missing!"
+            exit 1
+          fi
+          if [ ! -s "index.html" ]; then
+            echo "Error: index.html is empty!"
+            exit 1
+          fi
+          echo "index.html looks good."
+
+  # Job 2: Build the project by copying index.html to dist/
+  build:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create dist folder and copy index.html
+        run: |
+          mkdir -p dist
+          cp index.html dist/index.html
+
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-files
+          path: dist/
+
+  # Job 3: Deploy only on push to main (skipped on pull requests)
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download dist artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-files
+          path: dist/
+
+      - name: Deploy
+        run: |
+          echo "Deploying files from dist/..."
+          ls -la dist/
+          # Replace the lines above with your actual deployment command or action
+          # (e.g., GitHub Pages, rsync/SCP to a server, or Azure Static Web Apps)
